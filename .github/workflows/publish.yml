@@ -1,0 +1,71 @@
+name: Publish
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      - name: Verify immutable release version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: python -c "import os,tomllib,pathlib; actual=tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version']; expected=os.environ['GITHUB_REF_NAME'][1:]; assert actual == expected, f'tag {expected} != package {actual}'"
+      - name: Install base package and dev tools
+        run: python -m pip install --disable-pip-version-check ".[dev]"
+      - name: Lint and type-check
+        run: |
+          python -m ruff format --check .
+          python -m ruff check .
+          python -m mypy src/paymos_langchain
+      - name: Run unit tests (base install without langchain-core)
+        run: python -m unittest discover -s tests -v
+      - name: Run unit tests with [langchain] extra
+        run: |
+          python -m venv /tmp/paymos-langchain-extra
+          /tmp/paymos-langchain-extra/bin/python -m pip install --disable-pip-version-check ".[langchain]"
+          /tmp/paymos-langchain-extra/bin/python -m unittest discover -s tests -v
+      - name: Build wheel and sdist
+        run: python -m build
+      - name: Test built wheel in isolation (base + langchain extra)
+        run: |
+          python -m venv /tmp/paymos-wheel-base
+          /tmp/paymos-wheel-base/bin/python -m pip install --disable-pip-version-check dist/*.whl
+          cd /tmp
+          /tmp/paymos-wheel-base/bin/python -c "import paymos_langchain as pl; assert pl.VERSION; assert len(pl.ALL_TOOL_NAMES) == 25"
+          python -m venv /tmp/paymos-wheel-langchain
+          /tmp/paymos-wheel-langchain/bin/python -m pip install --disable-pip-version-check "$GITHUB_WORKSPACE"/dist/*.whl "langchain-core>=0.3.0" "pydantic>=2.0.0"
+          /tmp/paymos-wheel-langchain/bin/python -c "from langchain_core.tools import BaseToolkit; from paymos import Paymos; from paymos_langchain import PaymosToolkit; assert issubclass(PaymosToolkit, BaseToolkit); tk = PaymosToolkit(payment_client=Paymos('pk_live_1', 'sk_live_1'), payout_client=Paymos('rk_live_1', 'sk_live_1')); assert len(tk.get_tools()) == 15"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: python-package
+          path: dist/
+          if-no-files-found: error
+
+  pypi:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: python-package
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b # release/v1

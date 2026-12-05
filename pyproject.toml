@@ -1,0 +1,71 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "paymos-langchain"
+version = "1.0.0"
+description = "Official Paymos AI agent tools and LangChain toolkit for stablecoin payments, channels, refunds, and payouts"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["paymos-sdk>=1.0.0"]
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Paymos Labs", email = "support@paymos.io" }]
+keywords = [
+  "paymos",
+  "langchain",
+  "ai-agents",
+  "openai-agents",
+  "crewai",
+  "payments",
+  "stablecoins",
+  "usdt",
+  "usdc",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+langchain = [
+  "langchain-core>=0.3.0",
+  "pydantic>=2.0.0",
+]
+dev = [
+  "build>=1.2.2",
+  "mypy>=1.14.0",
+  "ruff>=0.9.0",
+]
+
+[project.urls]
+Homepage = "https://paymos.io"
+Documentation = "https://paymos.io/docs"
+Repository = "https://github.com/Paymos-labs/paymos-langchain"
+Issues = "https://github.com/Paymos-labs/paymos-langchain/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/paymos_langchain"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+packages = ["paymos_langchain"]
+
+[[tool.mypy.overrides]]
+module = ["langchain_core.*", "pydantic.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
