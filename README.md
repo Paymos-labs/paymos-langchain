@@ -38,11 +38,11 @@ from paymos import Paymos
 from paymos_langchain import PaymosToolkit, PaymosToolPermissions
 
 payment_client = Paymos(
-    api_key=os.environ["PAYMOS_PAYMENT_API_KEY"],   # pk_live_... or pk_test_...
+    api_key=os.environ["PAYMOS_PAYMENT_API_KEY"],  # pk_live_... or pk_test_...
     api_secret=os.environ["PAYMOS_PAYMENT_API_SECRET"],
 )
 payout_client = Paymos(
-    api_key=os.environ["PAYMOS_PAYOUT_API_KEY"],     # rk_live_... or rk_test_...
+    api_key=os.environ["PAYMOS_PAYOUT_API_KEY"],  # rk_live_... or rk_test_...
     api_secret=os.environ["PAYMOS_PAYOUT_API_SECRET"],
 )
 

@@ -221,8 +221,7 @@ _TOOL_DEFINITIONS: tuple[_ToolDefinition, ...] = (
         scope="payment",
         gate="sandbox",
         description=(
-            "Sandbox only: simulate a deposit into a test payment channel. "
-            "Omit stage to simulate a confirmed deposit."
+            "Sandbox only: simulate a deposit into a test payment channel. Omit stage to simulate a confirmed deposit."
         ),
     ),
     _ToolDefinition(
